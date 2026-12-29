@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import SectionHeading from '@/components/retro/SectionHeading';
 import Window from '@/components/retro/Window';
+import Reveal from '@/components/retro/Reveal';
+import { prefersReducedMotion } from '@/lib/motion';
 
 interface Entry {
   title: string;
@@ -87,10 +89,11 @@ const LAYOUT = [
   { left: '60%', top: 268, rot: 1.5, z: 40, drift: -26 }
 ];
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Pointer travel, in px, before a press counts as a drag. */
+const DRAG_THRESHOLD = 4;
+
+const clamp = (n: number, min: number, max: number) =>
+  Math.max(Math.min(min, 0), Math.min(Math.max(max, 0), n));
 
 const LeadershipSection = () => {
   const sectionRef = useRef<HTMLDivElement | null>(null);
@@ -98,6 +101,20 @@ const LeadershipSection = () => {
   const [open, setOpen] = useState<number | null>(null);
   const openRef = useRef<number | null>(null);
   openRef.current = open;
+
+  // Where each window has been dragged to, relative to its LAYOUT spot, and
+  // the stacking order, last on top.
+  const offsets = useRef(LAYOUT.map(() => ({ x: 0, y: 0 })));
+  const stack = useRef(LAYOUT.map((_, i) => i));
+  const drag = useRef<{
+    i: number;
+    startX: number;
+    startY: number;
+    fromX: number;
+    fromY: number;
+    moved: boolean;
+  } | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null);
 
   // One scroll loop drives every card. Transforms are written straight to
   // the DOM so opening a card is the only thing that re-renders.
@@ -120,14 +137,30 @@ const LeadershipSection = () => {
       if (!el) return;
       const cfg = LAYOUT[i];
       const isOpen = openRef.current === i;
-      const y = isOpen ? 0 : cfg.drift * p;
+      const offset = offsets.current[i];
+      if (offset.x || offset.y) {
+        // Keep it on the canvas, including after a resize
+        offset.x = clamp(
+          offset.x,
+          -el.offsetLeft,
+          section.offsetWidth - el.offsetLeft - el.offsetWidth
+        );
+        offset.y = clamp(
+          offset.y,
+          -el.offsetTop,
+          section.offsetHeight - el.offsetTop - el.offsetHeight
+        );
+      }
+      const y = offset.y + (isOpen ? 0 : cfg.drift * p);
       const rot = isOpen ? 0 : cfg.rot;
       const scale = isOpen ? 1.04 : 1;
-      el.style.transform = `translate3d(0, ${y.toFixed(
+      el.style.transform = `translate3d(${offset.x.toFixed(1)}px, ${y.toFixed(
         1
       )}px, 0) rotate(${rot}deg) scale(${scale})`;
       // stays under the sticky nav (z-50)
-      el.style.zIndex = String(isOpen ? 45 : cfg.z);
+      el.style.zIndex = String(
+        isOpen ? 45 : 10 + stack.current.indexOf(i)
+      );
     });
   }, []);
 
@@ -151,6 +184,47 @@ const LeadershipSection = () => {
   useEffect(() => {
     paint();
   }, [open, paint]);
+
+  const onPointerDown = (e: React.PointerEvent, i: number) => {
+    // Touch keeps scrolling the page
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    const { x, y } = offsets.current[i];
+    drag.current = {
+      i,
+      startX: e.clientX,
+      startY: e.clientY,
+      fromX: x,
+      fromY: y,
+      moved: false
+    };
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    // Released somewhere we never heard about
+    if (!(e.buttons & 1)) {
+      endDrag();
+      return;
+    }
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.moved) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      d.moved = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      stack.current = [...stack.current.filter((n) => n !== d.i), d.i];
+      setDragging(d.i);
+      setOpen(d.i);
+    }
+    offsets.current[d.i] = { x: d.fromX + dx, y: d.fromY + dy };
+    paint();
+  };
+
+  const endDrag = () => {
+    drag.current = null;
+    setDragging(null);
+  };
 
   const card = (item: Entry, i: number, scattered: boolean) => {
     const isOpen = open === i;
@@ -209,7 +283,14 @@ const LeadershipSection = () => {
       className="bg-white border-b-2 border-black overflow-hidden"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8 py-14 md:py-20">
-        <SectionHeading size="lg">
+        <SectionHeading
+          size="lg"
+          action={
+            <span className="chrome hidden lg:inline">
+              Drag the windows around
+            </span>
+          }
+        >
           Where I&apos;ve led,
           <br className="hidden sm:block" /> learned, and left a mark
         </SectionHeading>
@@ -236,20 +317,29 @@ const LeadershipSection = () => {
                   transformOrigin: 'center center',
                   willChange: 'transform'
                 }}
-                className="absolute w-[300px] xl:w-[330px] transition-[box-shadow] duration-200"
+                className={`absolute w-[300px] xl:w-[330px] select-none ${
+                  dragging === i ? 'cursor-grabbing' : 'cursor-grab'
+                }`}
+                onPointerDown={(e) => onPointerDown(e, i)}
+                onPointerMove={onPointerMove}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                onDragStart={(e) => e.preventDefault()}
                 onMouseEnter={() => setOpen(i)}
                 onFocusCapture={() => setOpen(i)}
                 onBlurCapture={() => setOpen(null)}
               >
-                <button
-                  type="button"
-                  aria-expanded={open === i}
-                  aria-label={`${item.title}, ${item.year}`}
-                  onClick={() => setOpen((v) => (v === i ? null : i))}
-                  className="block w-full text-left focus:outline-none"
-                >
-                  {card(item, i, true)}
-                </button>
+                <Reveal delay={i * 80}>
+                  <button
+                    type="button"
+                    aria-expanded={open === i}
+                    aria-label={`${item.title}, ${item.year}`}
+                    onClick={() => setOpen((v) => (v === i ? null : i))}
+                    className="block w-full text-left focus:outline-none cursor-[inherit]"
+                  >
+                    {card(item, i, true)}
+                  </button>
+                </Reveal>
               </div>
             );
           })}
@@ -258,7 +348,7 @@ const LeadershipSection = () => {
         {/* Narrow screens: a plain column, everything already open */}
         <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-6">
           {leadership.map((item, i) => (
-            <div key={item.title}>{card(item, i, false)}</div>
+            <Reveal key={item.title}>{card(item, i, false)}</Reveal>
           ))}
         </div>
       </div>

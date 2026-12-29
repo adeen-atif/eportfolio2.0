@@ -240,9 +240,100 @@
   filter: grayscale(1) contrast(1.05);
 }
 
+/* ------------------------------------------------------------------
+   Motion: stepped rather than eased, so it reads as a screen redrawing
+------------------------------------------------------------------- */
+
+.reveal {
+  opacity: 0;
+}
+
+.reveal-in {
+  opacity: 1;
+  animation: paint-in 0.5s steps(9, end) backwards;
+}
+
+/* Negative insets leave room for the offset shadow. */
+@keyframes paint-in {
+  from {
+    opacity: 1;
+    clip-path: inset(-12px -12px 100% -12px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-12px -12px -12px -12px);
+  }
+}
+
+.wipe-in {
+  animation: wipe-in 0.45s steps(10, end) backwards;
+}
+
+@keyframes wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.15em;
+  vertical-align: -0.12em;
+  background: #000;
+  animation: caret 1s steps(1, end) infinite;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Idle marker on the reach map. */
+.ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: ping 5s steps(20, end) infinite;
+}
+
+@keyframes ping {
+  0% {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  20%,
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@media print {
+  .reveal {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .reveal {
+    opacity: 1;
+  }
+
+  .reveal-in,
+  .wipe-in,
+  .caret,
+  .ping {
+    animation: none;
   }
 
   .lift,

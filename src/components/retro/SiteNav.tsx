@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 export interface NavItem {
@@ -7,6 +7,8 @@ export interface NavItem {
   id?: string;
   /** Route. */
   to?: string;
+  /** Section a route item stands for when it is previewed on the page. */
+  spy?: string;
 }
 
 export const HOME_NAV: NavItem[] = [
@@ -15,7 +17,7 @@ export const HOME_NAV: NavItem[] = [
   { label: 'Experience', id: 'experience' },
   { label: 'Leadership', id: 'leadership' },
   { label: 'Resources', id: 'resources' },
-  { label: 'Blog', to: '/blog' },
+  { label: 'Blog', to: '/blog', spy: 'blog' },
   { label: 'Contact', id: 'find-me' }
 ];
 
@@ -32,6 +34,45 @@ interface SiteNavProps {
  */
 const SiteNav = ({ items = HOME_NAV, active }: SiteNavProps) => {
   const navigate = useNavigate();
+  const progressRef = useRef<HTMLSpanElement | null>(null);
+  const [section, setSection] = useState<string | null>(null);
+
+  // Marks the section being read and draws page progress along the bar.
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${progress})`;
+      }
+
+      let reading: string | null = null;
+      let last: string | null = null;
+      items.forEach((item) => {
+        const el = document.getElementById(item.id ?? item.spy ?? '');
+        if (!el) return;
+        last = item.label;
+        if (el.getBoundingClientRect().top <= window.innerHeight * 0.35) {
+          reading = item.label;
+        }
+      });
+      // A short final section may never reach the line.
+      setSection(max > 0 && progress > 0.995 ? last : reading);
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [items]);
 
   const go = (item: NavItem) => {
     if (item.to) {
@@ -64,14 +105,16 @@ const SiteNav = ({ items = HOME_NAV, active }: SiteNavProps) => {
 
           <ul className="flex flex-wrap items-center gap-x-0.5 gap-y-1 sm:gap-1">
             {items.map((item) => {
-              const current = active === item.label;
+              const current = (active ?? section) === item.label;
               return (
                 <li key={item.label}>
                   {item.to ? (
                     <Link
                       to={item.to}
                       className={itemClass(current)}
-                      aria-current={current ? 'page' : undefined}
+                      aria-current={
+                        current ? (active ? 'page' : 'location') : undefined
+                      }
                     >
                       {item.label}
                     </Link>
@@ -80,6 +123,7 @@ const SiteNav = ({ items = HOME_NAV, active }: SiteNavProps) => {
                       type="button"
                       onClick={() => go(item)}
                       className={itemClass(current)}
+                      aria-current={current ? 'location' : undefined}
                     >
                       {item.label}
                     </button>
@@ -90,6 +134,12 @@ const SiteNav = ({ items = HOME_NAV, active }: SiteNavProps) => {
           </ul>
         </div>
       </nav>
+      <span
+        ref={progressRef}
+        aria-hidden="true"
+        className="absolute left-0 bottom-0 h-[3px] w-full bg-black origin-left"
+        style={{ transform: 'scaleX(0)' }}
+      />
     </header>
   );
 };
