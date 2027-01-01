@@ -62,7 +62,7 @@ const speakingData = [
   },
   {
     title: "TEDx Clifton, Pakistan, 2025",
-    meta: ["Karachi", "2025", "TEDx Talk"],
+    meta: ["Karachi", "2025", "Speaker Team Lead"],
     images: [
       "/images/TedXClifton.jpg"
     ],
