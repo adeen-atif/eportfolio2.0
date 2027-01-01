@@ -8,6 +8,7 @@ import {
   SCREENS,
   TICKER
 } from '@/components/timessquare/screens';
+import { drawCity } from '@/components/timessquare/city';
 import '@/components/timessquare/times-square.css';
 
 /** Distance between stops, in px along the avenue. */
@@ -15,7 +16,9 @@ const BLOCK = 1100;
 /** Scroll spent per stop, as a share of the viewport. */
 const STOP_VH = 75;
 /** Props further behind the camera than this are gone. */
-const BEHIND = -560;
+const BEHIND = -500;
+/** Screens fade in over the last block before this. */
+const SIGHT = BLOCK * 3.5;
 
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, n));
@@ -23,8 +26,25 @@ const clamp = (n: number, lo: number, hi: number) =>
 /** Lingers at each stop and moves quickly between them. */
 const dwell = (s: number) => {
   const i = Math.floor(s);
-  const t = clamp((s - i - 0.25) / 0.5, 0, 1);
+  const t = clamp((s - i - 0.15) / 0.7, 0, 1);
   return i + t * t * (3 - 2 * t);
+};
+
+/** How long the camera takes to catch up with the scroll, in ms. */
+const FOLLOW_MS = 130;
+
+const rgb = (hex: string) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** The light at each stop, blended between them as you walk. */
+const GLOW = ['#FFD400', ...SCREENS.map((s) => s.color), '#FFD400'].map(rgb);
+
+const glowAt = (stop: number) => {
+  const i = clamp(Math.floor(stop), 0, GLOW.length - 1);
+  const next = GLOW[Math.min(i + 1, GLOW.length - 1)];
+  return GLOW[i]
+    .map((v, k) => Math.round(v + (next[k] - v) * (stop - i)))
+    .join(', ');
 };
 
 const TimesSquare = () => {
@@ -34,29 +54,35 @@ const TimesSquare = () => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const signRef = useRef<HTMLDivElement | null>(null);
   const towerRef = useRef<HTMLDivElement | null>(null);
-  const lanesRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const screenRefs = useRef<Array<HTMLElement | null>>([]);
-  const wallRefs = useRef<Array<HTMLDivElement | null>>([]);
 
-  // One scroll loop places every prop. Nothing here re-renders.
+  // Scroll sets a target and the camera eases towards it. Nothing here re-renders.
   useEffect(() => {
     if (still) return;
     let frame = 0;
+    let last = 0;
+    let camera: number | null = null;
+    const ctx = canvasRef.current?.getContext('2d') ?? null;
 
-    const paint = () => {
+    /** Measured from the laid out page, so a phone's collapsing address bar
+     *  cannot shift it. */
+    const target = () => {
       const walk = walkRef.current;
       const stage = stageRef.current;
-      if (!walk || !stage) return;
+      if (!walk || !stage) return 0;
+      const length = walk.offsetHeight - stage.offsetHeight;
+      const walked = -walk.getBoundingClientRect().top / Math.max(1, length);
+      return dwell(clamp(walked, 0, 1) * (SCREENS.length + 1)) * BLOCK;
+    };
+
+    const paint = (camera: number) => {
+      const stage = stageRef.current;
+      const canvas = canvasRef.current;
+      if (!stage) return;
       const vw = stage.clientWidth;
       const vh = stage.clientHeight;
       const narrow = vw < 768;
-      const travelled = -walk.getBoundingClientRect().top;
-      const at = clamp(
-        travelled / ((window.innerHeight * STOP_VH) / 100),
-        0,
-        SCREENS.length + 1
-      );
-      const camera = dwell(at) * BLOCK;
 
       const place = (
         el: HTMLElement | null,
@@ -67,12 +93,17 @@ const TimesSquare = () => {
       ) => {
         if (!el) return;
         const ahead = depth - camera;
-        const shown = ahead > BEHIND && ahead < BLOCK * 5;
+        const shown = ahead > BEHIND && ahead < SIGHT;
         el.style.visibility = shown ? 'visible' : 'hidden';
         if (!shown) return;
         el.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${y}px, ${-ahead}px) rotateY(${turn}deg)`;
-        el.style.opacity = String(clamp(1 - (-ahead - 80) / 420, 0, 1));
+        el.style.opacity = String(
+          clamp(1 - (-ahead - 80) / 420, 0, 1) *
+            clamp((SIGHT - ahead) / BLOCK, 0, 1)
+        );
         el.style.setProperty('--haze', String(clamp(ahead / 4200, 0, 0.85)));
+        // The mesh would shimmer at a distance, so it only shows up close
+        el.style.setProperty('--mesh', String(clamp(1 - ahead / 450, 0, 1)));
         el.style.zIndex = String(Math.round(5000 - ahead / 2));
       };
 
@@ -97,19 +128,6 @@ const TimesSquare = () => {
         }
       });
 
-      wallRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const ahead = (Math.floor(i / 2) + 0.5) * BLOCK - camera;
-        const shown = ahead > -BLOCK && ahead < BLOCK * 5;
-        el.style.visibility = shown ? 'visible' : 'hidden';
-        if (!shown) return;
-        const side = i % 2 ? 1 : -1;
-        const x = side * Math.max(vw * 0.62, 420);
-        el.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${
-          -vh * 0.45
-        }px, ${-ahead}px) rotateY(90deg)`;
-      });
-
       if (towerRef.current) {
         const p = camera / ((SCREENS.length + 1) * BLOCK);
         towerRef.current.style.opacity = String(clamp(0.35 + p * 2, 0, 1));
@@ -118,28 +136,50 @@ const TimesSquare = () => {
         })`;
       }
 
-      if (lanesRef.current) {
-        lanesRef.current.style.transform = `translateY(${
-          vh * 0.5
-        }px) rotateX(90deg)`;
-        lanesRef.current.style.setProperty('--road', `${camera % 1100}px`);
+      if (ctx && canvas) {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.round(vw * ratio);
+        const h = Math.round(vh * ratio);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        drawCity(ctx, {
+          width: vw,
+          height: vh,
+          camera,
+          block: BLOCK,
+          glow: glowAt(camera / BLOCK)
+        });
       }
-
-      const near = SCREENS[Math.round(camera / BLOCK) - 1];
-      stage.style.setProperty('--glow', near ? near.color : '#ffd400');
     };
 
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(paint);
+    const tick = (now: number) => {
+      const goal = target();
+      if (camera === null) camera = goal;
+      const elapsed = last ? Math.min(now - last, 50) : 16;
+      last = now;
+      camera += (goal - camera) * (1 - Math.exp(-elapsed / FOLLOW_MS));
+      const settled = Math.abs(goal - camera) < 0.5;
+      if (settled) camera = goal;
+      paint(camera);
+      if (settled) {
+        frame = 0;
+        last = 0;
+      } else frame = requestAnimationFrame(tick);
     };
-    paint();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+
+    const wake = () => {
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+    wake();
+    window.addEventListener('scroll', wake, { passive: true });
+    window.addEventListener('resize', wake);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', wake);
+      window.removeEventListener('resize', wake);
     };
   }, [still]);
 
@@ -180,14 +220,12 @@ const TimesSquare = () => {
           style={
             still
               ? undefined
-              : { height: `calc(${stops * STOP_VH}vh + 100vh)` }
+              : { height: `${stops * STOP_VH + 100}svh` }
           }
         >
           <div ref={stageRef} className="ts-stage">
             {!still && (
               <div aria-hidden="true" className="ts-city">
-                <div className="ts-road" />
-                <div ref={lanesRef} className="ts-lanes" />
                 <div ref={towerRef} className="ts-tower">
                   {['tedx', 'ary', 'bybit', 'summit'].map((id) => (
                     <img
@@ -197,16 +235,10 @@ const TimesSquare = () => {
                     />
                   ))}
                 </div>
-                {Array.from({ length: (stops + 3) * 2 }, (_, i) => (
-                  <div
-                    key={i}
-                    ref={(el) => {
-                      wallRefs.current[i] = el;
-                    }}
-                    className="ts-prop ts-wall"
-                    style={{ width: BLOCK }}
-                  />
-                ))}
+                <canvas
+                  ref={canvasRef}
+                  className="absolute inset-0 w-full h-full"
+                />
               </div>
             )}
 
