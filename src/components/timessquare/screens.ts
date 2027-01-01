@@ -65,7 +65,7 @@ export const SCREENS: Screen[] = [
     ink: '#fff',
     image: img('tedx'),
     alt: 'Adeen on the red dot at TEDx Clifton',
-    focus: '70% 50%'
+    focus: '70% 30%'
   },
   {
     id: 'bybit',

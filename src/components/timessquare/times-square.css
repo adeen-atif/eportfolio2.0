@@ -1,12 +1,18 @@
-/* A walk down the avenue at night. Everything is scoped under .ts so none
-   of it reaches the retro site. Screens are the only light source. */
+/* Times Square seen flat and front on, all of it in one viewport.
+   Everything is scoped under .ts so none of it reaches the retro site. */
 
 .ts {
-  --sw: min(46vw, 680px, 92svh);
-  --sh: calc(var(--sw) * 0.74);
-  background: #05060a;
+  --frame: #1b2036;
+  --street: 64px;
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 640px;
+  overflow: hidden;
+  background: #0b0e22;
   color: #fff;
-  min-height: 100vh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto var(--street);
 }
 
 .ts ::selection {
@@ -14,151 +20,209 @@
   color: #000;
 }
 
-.ts a:focus-visible,
-.ts button:focus-visible {
-  outline: 3px solid #ffd400;
-  outline-offset: 3px;
-}
-
 .ts-type {
   font-family: 'Anton', 'Arial Narrow', Impact, sans-serif;
   font-weight: 400;
   text-transform: uppercase;
-  line-height: 0.98;
-  letter-spacing: 0;
+  line-height: 1.06;
   text-wrap: balance;
 }
 
-.ts-stage {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
-  overflow: hidden;
-  perspective: 900px;
-  perspective-origin: 50% 50%;
-  background: linear-gradient(#05060a 0%, #0d1230 38%, #3a1b4d 50%, #0a0a10 50.2%);
-}
-
-.ts-prop {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  will-change: transform;
-  backface-visibility: visible;
-}
-
-.ts-city {
+.ts-skyline {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+.ts-block {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 0 20px;
+}
+
+/* A building: its screens cover it, its roof line steps */
+.ts-wing,
+.ts-tower {
+  min-height: 0;
+  background: #141830;
+  padding: 8px;
+  display: grid;
+  gap: 8px;
+}
+
+.ts-wing {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+
+.ts-left {
+  margin-top: 5vh;
+}
+
+.ts-right {
+  margin-top: 8vh;
 }
 
 .ts-tower {
-  position: absolute;
-  left: 50%;
-  bottom: 50%;
-  width: min(30vw, 250px);
-  height: 46vh;
-  transform-origin: 50% 100%;
-  background: #11131f;
-  display: grid;
-  grid-template-rows: 1fr 1.4fr 0.8fr 1fr;
-  gap: 4px;
-  padding: 4px;
+  margin-top: 16px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-.ts-tower img {
+.ts-wide {
+  grid-column: span 2;
+}
+
+.ts-name {
+  container-type: inline-size;
+  background: #ffd400;
+  color: #000;
+  text-align: center;
+  padding: 10px 8px 12px;
+}
+
+.ts-name h1 {
+  font-size: 23cqw;
+}
+
+.ts-name p {
+  margin-top: 6px;
+  font-weight: 600;
+  font-size: clamp(0.75rem, 3.6cqw, 1rem);
+}
+
+.ts-real {
+  min-height: 0;
+  position: relative;
+  background: #fff;
+  color: #000;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  overflow: hidden;
+}
+
+.ts-real img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 0;
   object-fit: cover;
-  filter: saturate(1.4) contrast(1.1);
 }
 
+.ts-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ts-links a {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 4px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  background: #0b0e22;
+}
+
+.ts-links a:first-child {
+  background: #ffd400;
+  color: #000;
+}
+
+.ts-links a:hover {
+  background: #fff;
+  color: #000;
+}
+
+/* One billboard */
 .ts-screen {
-  width: var(--sw);
-  height: var(--sh);
+  container-type: size;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 6px solid #181b27;
+  text-align: left;
   background: var(--c);
   color: var(--ink);
 }
 
-.ts-screen img {
+.ts-screen > img {
   flex: 1;
   min-height: 0;
   width: 100%;
   object-fit: cover;
-  filter: saturate(1.25) contrast(1.05);
+  filter: saturate(1.2);
 }
 
-/* LED mesh, then distance haze */
-.ts-screen::before,
-.ts-screen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.ts-screen::before {
-  opacity: var(--mesh, 1);
-  background: radial-gradient(circle, transparent 52%, #00000024 56%) 0 0 / 4px 4px;
-}
-
-.ts-screen::after {
-  background: #0a0c1c;
-  opacity: var(--haze, 0);
+.ts-screen:hover,
+.ts-screen:focus-visible,
+.ts-links a:focus-visible,
+.ts button:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 0;
+  z-index: 2;
 }
 
 .ts-copy {
-  padding: 0.9rem 1.1rem 1rem;
+  display: block;
+  padding: 6px 9px 7px;
 }
 
-.ts-copy h2 {
-  font-size: calc(var(--sw) * 0.098);
+.ts-copy > span {
+  display: block;
 }
 
-.ts-copy p {
-  margin-top: 0.4rem;
+.ts-copy .ts-type {
+  font-size: min(12.5cqw, 21cqh);
+}
+
+.ts-copy .ts-small {
+  margin-top: 3px;
   font-weight: 600;
-  font-size: clamp(0.85rem, calc(var(--sw) * 0.027), 1.05rem);
-  line-height: 1.35;
+  font-size: 0.75rem;
+  line-height: 1.25;
 }
 
 .ts-only-type .ts-copy {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 1.4rem;
+  justify-content: space-between;
 }
 
-.ts-only-type h2 {
-  font-size: calc(var(--sw) * 0.19);
-  margin-bottom: auto;
+.ts-only-type .ts-type {
+  font-size: min(17cqw, 23cqh);
 }
 
-.ts-sign {
-  width: 92vw;
-  text-align: center;
+.ts-only-type.ts-wide .ts-type {
+  font-size: min(14.5cqw, 34cqh);
 }
 
-.ts-sign h1 {
-  font-size: min(23vw, 44svh);
-  color: #ffd400;
+/* The screen changing over, one at a time */
+.ts-refresh::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: ts-refresh 0.5s steps(8, end) forwards;
 }
 
-.ts-sign p {
-  display: inline-block;
-  margin-top: 1.5rem;
-  padding: 0.6rem 1rem;
-  background: #05060a;
-  font-weight: 600;
-  font-size: clamp(1rem, 1.6vw, 1.35rem);
+@keyframes ts-refresh {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
 }
 
 /* The zipper */
@@ -166,26 +230,21 @@
   position: relative;
   overflow: hidden;
   background: #000;
-  border-block: 4px solid #181b27;
   color: #ffb000;
   font-family: 'Doto', 'IBM Plex Mono', monospace;
   font-weight: 900;
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   line-height: 1;
   white-space: nowrap;
 }
 
 .ts-ticker > div {
   display: inline-flex;
-  animation: ts-zip 32s linear infinite;
-}
-
-.ts-ticker.ts-paused > div {
-  animation-play-state: paused;
+  animation: ts-zip 36s linear infinite;
 }
 
 .ts-ticker span {
-  padding: 0.7rem 2rem;
+  padding: 0.55rem 1.6rem;
 }
 
 @keyframes ts-zip {
@@ -194,43 +253,168 @@
   }
 }
 
-@media (max-width: 767px) {
-  .ts {
-    --sw: 86vw;
-    --sh: min(112vw, 62svh);
-  }
-
-  .ts-sign h1 {
-    font-size: 33vw;
-  }
-  .ts-copy h2 {
-    font-size: calc(var(--sw) * 0.125);
-  }
-
-  .ts-only-type h2 {
-    font-size: calc(var(--sw) * 0.22);
-  }
-}
-
-/* Still version: the same screens as a wall, no walk */
-.ts-still .ts-stage {
-  position: static;
-  height: auto;
-  padding: 6rem 1.25rem 4rem;
-  perspective: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  justify-content: center;
-  background: #05060a;
-}
-
-.ts-still .ts-prop {
+/* Street level */
+.ts-street {
   position: relative;
-  left: auto;
-  top: auto;
+  overflow: hidden;
+  background: #262a3d;
+  border-top: 8px solid #4a4f68;
 }
 
-.ts-still .ts-ticker > div {
-  animation: none;
+.ts-car {
+  position: absolute;
+  left: 0;
+  bottom: 8px;
+  height: 36px;
+  animation: ts-drive 17s linear infinite;
+}
+
+.ts-car:nth-child(2) {
+  animation-duration: 23s;
+  animation-delay: -9s;
+}
+
+.ts-car:nth-child(3) {
+  animation-duration: 17s;
+  animation-delay: -11s;
+}
+
+@keyframes ts-drive {
+  from {
+    transform: translateX(-120px);
+  }
+  to {
+    transform: translateX(calc(100vw + 20px));
+  }
+}
+
+.ts-paused .ts-car,
+.ts-paused .ts-ticker > div {
+  animation-play-state: paused;
+}
+
+/* Close up of one screen */
+.ts-dialog {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 720px);
+  max-height: 90vh;
+  overflow: auto;
+  background: var(--c);
+  color: var(--ink);
+  border: 8px solid #fff;
+}
+
+.ts-dialog img {
+  width: 100%;
+  max-height: 56vh;
+  object-fit: cover;
+}
+
+@media (max-width: 900px) {
+  .ts {
+    --street: 40px;
+  }
+
+  .ts-block {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1.75fr) repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 8px 6px;
+  }
+
+  /* The wings dissolve into one wall of screens under the tower */
+  .ts-wing {
+    display: contents;
+  }
+
+  .ts-wide {
+    grid-column: auto;
+  }
+
+  .ts-tower {
+    order: -1;
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 6px;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .ts-links {
+    grid-column: 1 / -1;
+  }
+
+  .ts-links a {
+    font-size: 0.75rem;
+  }
+
+  .ts-name {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .ts-name h1 {
+    font-size: min(21cqw, 9svh);
+  }
+
+  .ts-name p {
+    font-size: clamp(0.7rem, 5.4cqw, 1rem);
+  }
+
+  .ts-copy {
+    padding: 5px 6px 6px;
+  }
+
+  .ts-screen .ts-copy .ts-type,
+  .ts-only-type.ts-wide .ts-type {
+    font-size: min(13.2cqw, 24cqh);
+  }
+
+  .ts-screen.ts-only-type .ts-copy .ts-type {
+    font-size: min(20cqw, 24cqh);
+  }
+
+  /* Detail is a tap away */
+  .ts-copy .ts-small {
+    display: none;
+  }
+
+  .ts-ticker {
+    font-size: 1.05rem;
+  }
+
+  .ts-car {
+    height: 24px;
+    bottom: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-ticker > div,
+  .ts-refresh::after {
+    animation: none;
+  }
+
+  .ts-refresh::after {
+    content: none;
+  }
+
+  .ts-car {
+    animation: none;
+    left: 12%;
+  }
+
+  .ts-car:nth-child(2) {
+    left: 48%;
+  }
+
+  .ts-car:nth-child(3) {
+    left: 80%;
+  }
 }

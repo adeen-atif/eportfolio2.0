@@ -1,192 +1,147 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
-import { Pause, Play } from 'lucide-react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Pause, Play, X } from 'lucide-react';
 import { prefersReducedMotion } from '@/lib/motion';
 import {
   REAL_SCREEN,
   SCREENS,
-  TICKER
+  TICKER,
+  type Screen
 } from '@/components/timessquare/screens';
-import { drawCity } from '@/components/timessquare/city';
 import '@/components/timessquare/times-square.css';
 
-/** Distance between stops, in px along the avenue. */
-const BLOCK = 1100;
-/** Scroll spent per stop, as a share of the viewport. */
-const STOP_VH = 75;
-/** Props further behind the camera than this are gone. */
-const BEHIND = -500;
-/** Screens fade in over the last block before this. */
-const SIGHT = BLOCK * 3.5;
+/** How often one of the screens changes over. */
+const REFRESH_MS = 2200;
 
-const clamp = (n: number, lo: number, hi: number) =>
-  Math.min(hi, Math.max(lo, n));
+/** Which screens hang on which building, top to bottom. Wide ones span it. */
+const LEFT = ['ary', 'mcit', 'ticketwala', 'summit', 'bybit', 'tedx'];
+const RIGHT = ['consulate', 'hackfest', 'students', 'nasa', 'wro', 'badminton'];
+const WIDE = new Set(['ticketwala', 'tedx', 'students', 'nasa']);
 
-/** Lingers at each stop and moves quickly between them. */
-const dwell = (s: number) => {
-  const i = Math.floor(s);
-  const t = clamp((s - i - 0.15) / 0.7, 0, 1);
-  return i + t * t * (3 - 2 * t);
-};
+const byId = Object.fromEntries(SCREENS.map((s) => [s.id, s]));
 
-/** How long the camera takes to catch up with the scroll, in ms. */
-const FOLLOW_MS = 130;
+const colors = (s: Screen) =>
+  ({ '--c': s.color, '--ink': s.ink }) as React.CSSProperties;
 
-const rgb = (hex: string) =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** Flat buildings behind the screens: [x, top, width], in a 1440 x 900 box. */
+const SKYLINE = [
+  [0, 90, 130],
+  [130, 20, 110],
+  [240, 60, 170],
+  [410, 130, 120],
+  [530, 10, 90],
+  [840, 70, 130],
+  [970, 150, 110],
+  [1080, 30, 150],
+  [1230, 100, 90],
+  [1320, 50, 120]
+];
 
-/** The light at each stop, blended between them as you walk. */
-const GLOW = ['#FFD400', ...SCREENS.map((s) => s.color), '#FFD400'].map(rgb);
+const Skyline = () => (
+  <svg
+    className="ts-skyline"
+    viewBox="0 0 1440 900"
+    preserveAspectRatio="xMidYMin slice"
+    aria-hidden="true"
+  >
+    <defs>
+      <pattern
+        id="ts-windows"
+        width="44"
+        height="48"
+        patternUnits="userSpaceOnUse"
+      >
+        <rect x="6" y="8" width="10" height="14" fill="#f7c65a" />
+        <rect x="28" y="8" width="10" height="14" fill="#2b3153" />
+        <rect x="6" y="32" width="10" height="14" fill="#2b3153" />
+        <rect x="28" y="32" width="10" height="14" fill="#7fa6ff" />
+      </pattern>
+    </defs>
+    {SKYLINE.map(([x, y, w], i) => (
+      <g key={x}>
+        <rect
+          x={x}
+          y={y}
+          width={w}
+          height={900 - y}
+          fill={i % 2 ? '#1b2040' : '#161a35'}
+        />
+        <rect
+          x={x + 8}
+          y={y + 10}
+          width={w - 16}
+          height={890 - y}
+          fill="url(#ts-windows)"
+          opacity="0.7"
+        />
+      </g>
+    ))}
+  </svg>
+);
 
-const glowAt = (stop: number) => {
-  const i = clamp(Math.floor(stop), 0, GLOW.length - 1);
-  const next = GLOW[Math.min(i + 1, GLOW.length - 1)];
-  return GLOW[i]
-    .map((v, k) => Math.round(v + (next[k] - v) * (stop - i)))
-    .join(', ');
-};
+const Taxi = () => (
+  <svg className="ts-car" viewBox="0 0 110 40">
+    <path
+      d="M4 32V20q0-4 5-4h15L36 4h34l14 12h16q7 0 7 7v9z"
+      fill="#FFD400"
+    />
+    <path d="M31 16 39 8h13v8zM56 8h12l9 8H56z" fill="#0b0e22" />
+    <rect x="47" y="0" width="13" height="4" fill="#fff" />
+    <path d="M6 23h100" stroke="#000" strokeWidth="3" strokeDasharray="4 4" />
+    <circle cx="27" cy="32" r="7" fill="#000" />
+    <circle cx="84" cy="32" r="7" fill="#000" />
+    <circle cx="27" cy="32" r="3" fill="#aab" />
+    <circle cx="84" cy="32" r="3" fill="#aab" />
+  </svg>
+);
 
 const TimesSquare = () => {
-  const [still] = useState(prefersReducedMotion);
-  const [paused, setPaused] = useState(false);
-  const walkRef = useRef<HTMLDivElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const signRef = useRef<HTMLDivElement | null>(null);
-  const towerRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const screenRefs = useRef<Array<HTMLElement | null>>([]);
+  const [paused, setPaused] = useState(prefersReducedMotion);
+  const [refreshing, setRefreshing] = useState<number | null>(null);
+  const [open, setOpen] = useState<Screen | null>(null);
 
-  // Scroll sets a target and the camera eases towards it. Nothing here re-renders.
   useEffect(() => {
-    if (still) return;
-    let frame = 0;
-    let last = 0;
-    let camera: number | null = null;
-    const ctx = canvasRef.current?.getContext('2d') ?? null;
+    if (paused || open) return;
+    // Steps of 5 through 12 visit every screen without neighbours in a row
+    const timer = setInterval(
+      () => setRefreshing((n) => ((n ?? 0) + 5) % SCREENS.length),
+      REFRESH_MS
+    );
+    return () => clearInterval(timer);
+  }, [paused, open]);
 
-    /** Measured from the laid out page, so a phone's collapsing address bar
-     *  cannot shift it. */
-    const target = () => {
-      const walk = walkRef.current;
-      const stage = stageRef.current;
-      if (!walk || !stage) return 0;
-      const length = walk.offsetHeight - stage.offsetHeight;
-      const walked = -walk.getBoundingClientRect().top / Math.max(1, length);
-      return dwell(clamp(walked, 0, 1) * (SCREENS.length + 1)) * BLOCK;
-    };
-
-    const paint = (camera: number) => {
-      const stage = stageRef.current;
-      const canvas = canvasRef.current;
-      if (!stage) return;
-      const vw = stage.clientWidth;
-      const vh = stage.clientHeight;
-      const narrow = vw < 768;
-
-      const place = (
-        el: HTMLElement | null,
-        depth: number,
-        x: number,
-        y: number,
-        turn: number
-      ) => {
-        if (!el) return;
-        const ahead = depth - camera;
-        const shown = ahead > BEHIND && ahead < SIGHT;
-        el.style.visibility = shown ? 'visible' : 'hidden';
-        if (!shown) return;
-        el.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${y}px, ${-ahead}px) rotateY(${turn}deg)`;
-        el.style.opacity = String(
-          clamp(1 - (-ahead - 80) / 420, 0, 1) *
-            clamp((SIGHT - ahead) / BLOCK, 0, 1)
-        );
-        el.style.setProperty('--haze', String(clamp(ahead / 4200, 0, 0.85)));
-        // The mesh would shimmer at a distance, so it only shows up close
-        el.style.setProperty('--mesh', String(clamp(1 - ahead / 450, 0, 1)));
-        el.style.zIndex = String(Math.round(5000 - ahead / 2));
-      };
-
-      place(signRef.current, 0, 0, narrow ? -vh * 0.06 : -vh * 0.03, 0);
-
-      SCREENS.forEach((_, i) => {
-        const side = i % 2 ? 1 : -1;
-        const el = screenRefs.current[i];
-        place(
-          el,
-          (i + 1) * BLOCK,
-          side * vw * (narrow ? 0.02 : 0.2),
-          // Header above, ticker below: aim a touch over centre
-          narrow ? -vh * 0.01 : -vh * 0.02,
-          side * (narrow ? -4 : -14)
-        );
-        // The name has the street to itself until you set off
-        if (el) {
-          el.style.opacity = String(
-            Number(el.style.opacity || 1) * clamp((camera - 120) / 420, 0, 1)
-          );
-        }
-      });
-
-      if (towerRef.current) {
-        const p = camera / ((SCREENS.length + 1) * BLOCK);
-        towerRef.current.style.opacity = String(clamp(0.35 + p * 2, 0, 1));
-        towerRef.current.style.transform = `translateX(-50%) scale(${
-          0.4 + p * p * 1.1
-        })`;
-      }
-
-      if (ctx && canvas) {
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.round(vw * ratio);
-        const h = Math.round(vh * ratio);
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
-        }
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        drawCity(ctx, {
-          width: vw,
-          height: vh,
-          camera,
-          block: BLOCK,
-          glow: glowAt(camera / BLOCK)
-        });
-      }
-    };
-
-    const tick = (now: number) => {
-      const goal = target();
-      if (camera === null) camera = goal;
-      const elapsed = last ? Math.min(now - last, 50) : 16;
-      last = now;
-      camera += (goal - camera) * (1 - Math.exp(-elapsed / FOLLOW_MS));
-      const settled = Math.abs(goal - camera) < 0.5;
-      if (settled) camera = goal;
-      paint(camera);
-      if (settled) {
-        frame = 0;
-        last = 0;
-      } else frame = requestAnimationFrame(tick);
-    };
-
-    const wake = () => {
-      if (!frame) frame = requestAnimationFrame(tick);
-    };
-    wake();
-    window.addEventListener('scroll', wake, { passive: true });
-    window.addEventListener('resize', wake);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', wake);
-      window.removeEventListener('resize', wake);
-    };
-  }, [still]);
-
-  const stops = SCREENS.length + 1;
+  const board = (id: string) => {
+    const s = byId[id];
+    return (
+      <button
+        key={id}
+        type="button"
+        onClick={() => setOpen(s)}
+        className={[
+          'ts-screen',
+          s.image ? '' : 'ts-only-type',
+          WIDE.has(id) ? 'ts-wide' : '',
+          !paused && refreshing !== null && SCREENS[refreshing].id === id
+            ? 'ts-refresh'
+            : ''
+        ].join(' ')}
+        style={colors(s)}
+      >
+        {s.image && (
+          <img src={s.image} alt="" style={{ objectPosition: s.focus }} />
+        )}
+        <span className="ts-copy">
+          <span className="ts-type">{s.big}</span>
+          <span className="ts-small">{s.small}</span>
+        </span>
+      </button>
+    );
+  };
 
   return (
-    <div className={`ts ${still ? 'ts-still' : ''}`}>
+    <main className={`ts ${paused ? 'ts-paused' : ''}`}>
       <Helmet>
         <title>Adeen Atif, as seen in Times Square</title>
         <meta
@@ -199,161 +154,112 @@ const TimesSquare = () => {
         />
       </Helmet>
 
-      <header className="fixed top-0 inset-x-0 z-50 flex items-center justify-between px-4 sm:px-8 py-3">
-        <Link
-          to="/"
-          className="bg-black px-3 py-2 text-sm font-semibold hover:bg-white hover:text-black"
-        >
-          Main site
-        </Link>
-        <a
-          href="#contact"
-          className="bg-[#FFD400] text-black px-3 py-2 text-sm font-semibold hover:bg-white"
-        >
-          Get in touch
-        </a>
-      </header>
+      <Skyline />
 
-      <main>
-        <div
-          ref={walkRef}
-          style={
-            still
-              ? undefined
-              : { height: `${stops * STOP_VH + 100}svh` }
-          }
-        >
-          <div ref={stageRef} className="ts-stage">
-            {!still && (
-              <div aria-hidden="true" className="ts-city">
-                <div ref={towerRef} className="ts-tower">
-                  {['tedx', 'ary', 'bybit', 'summit'].map((id) => (
-                    <img
-                      key={id}
-                      src={SCREENS.find((s) => s.id === id)?.image}
-                      alt=""
-                    />
-                  ))}
-                </div>
-                <canvas
-                  ref={canvasRef}
-                  className="absolute inset-0 w-full h-full"
-                />
-              </div>
-            )}
+      <div className="ts-block">
+        <div className="ts-wing ts-left">{LEFT.map(board)}</div>
 
-            <div ref={signRef} className="ts-prop ts-sign">
-              <h1 className="ts-type">Adeen Atif</h1>
-              <p>AI engineer and product lead, as seen in Times Square.</p>
-            </div>
-
-            {SCREENS.map((s, i) => (
-              <article
-                key={s.id}
-                ref={(el) => {
-                  screenRefs.current[i] = el;
-                }}
-                className={`ts-prop ts-screen ${s.image ? '' : 'ts-only-type'}`}
-                style={
-                  { '--c': s.color, '--ink': s.ink } as React.CSSProperties
-                }
-              >
-                {s.image && (
-                  <img
-                    src={s.image}
-                    alt={s.alt}
-                    style={{ objectPosition: s.focus }}
-                  />
-                )}
-                <div className="ts-copy">
-                  <h2 className="ts-type">{s.big}</h2>
-                  <p>{s.small}</p>
-                  <p style={{ marginTop: 0, fontWeight: 400 }}>{s.place}</p>
-                </div>
-              </article>
-            ))}
+        <div className="ts-tower">
+          <div className="ts-name">
+            <h1 className="ts-type">Adeen Atif</h1>
+            <p>AI engineer and product lead, as seen in Times Square</p>
           </div>
+
+          <div className="ts-real">
+            {REAL_SCREEN.photo ? (
+              <img src={REAL_SCREEN.photo} alt={REAL_SCREEN.alt} />
+            ) : (
+              <p className="p-3 text-sm font-semibold">
+                Times Square photo goes here
+              </p>
+            )}
+          </div>
+
+          <nav className="ts-links" aria-label="Contact">
+            <a
+              href="https://cal.com/adeen-atif-pcnb4e/15min"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Book a call
+            </a>
+            <a href="mailto:adynatif@gmail.com">Email</a>
+            <a
+              href="https://www.linkedin.com/in/adeen-atif/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              LinkedIn
+            </a>
+            <Link to="/">Main site</Link>
+          </nav>
         </div>
 
-        <div className={`ts-ticker ${paused ? 'ts-paused' : ''}`}>
-          <p className="sr-only">{TICKER.join('. ')}.</p>
-          <div aria-hidden="true">
-            {[0, 1, 2, 3].flatMap((n) =>
-              TICKER.map((t) => <span key={`${n}${t}`}>{t}</span>)
-            )}
-          </div>
-          {!still && (
-            <button
-              type="button"
-              onClick={() => setPaused((v) => !v)}
-              aria-label={paused ? 'Play ticker' : 'Pause ticker'}
-              className="absolute right-0 inset-y-0 w-12 grid place-items-center bg-black text-white hover:bg-white hover:text-black"
-            >
-              {paused ? (
-                <Play className="w-4 h-4" fill="currentColor" />
-              ) : (
-                <Pause className="w-4 h-4" fill="currentColor" />
-              )}
-            </button>
+        <div className="ts-wing ts-right">{RIGHT.map(board)}</div>
+      </div>
+
+      <div className="ts-ticker">
+        <p className="sr-only">{TICKER.join('. ')}.</p>
+        <div aria-hidden="true">
+          {[0, 1, 2, 3].flatMap((n) =>
+            TICKER.map((t) => <span key={`${n}${t}`}>{t}</span>)
           )}
         </div>
+        <button
+          type="button"
+          onClick={() => setPaused((v) => !v)}
+          aria-label={paused ? 'Play motion' : 'Pause motion'}
+          className="absolute right-0 inset-y-0 w-11 grid place-items-center bg-black text-white hover:bg-white hover:text-black"
+        >
+          {paused ? (
+            <Play className="w-4 h-4" fill="currentColor" />
+          ) : (
+            <Pause className="w-4 h-4" fill="currentColor" />
+          )}
+        </button>
+      </div>
 
-        <section className="mx-auto max-w-6xl px-5 sm:px-8 py-20 md:py-28 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
-          <figure>
-            {REAL_SCREEN.photo ? (
-              <img
-                src={REAL_SCREEN.photo}
-                alt={REAL_SCREEN.alt}
-                className="w-full border-[6px] border-[#181b27]"
-              />
-            ) : (
-              <div className="aspect-[4/5] border-[6px] border-[#181b27] bg-[#FFD400] text-black grid place-items-center p-8 text-center font-semibold">
-                Times Square photo goes here
+      <div className="ts-street" aria-hidden="true">
+        <Taxi />
+        <Taxi />
+        <Taxi />
+      </div>
+
+      <Dialog.Root
+        open={open !== null}
+        onOpenChange={(isOpen) => !isOpen && setOpen(null)}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75" />
+          {open && (
+            <Dialog.Content className="ts-dialog" style={colors(open)}>
+              {open.image && (
+                <img
+                  src={open.image}
+                  alt={open.alt}
+                  style={{ objectPosition: open.focus }}
+                />
+              )}
+              <div className="p-5 sm:p-7">
+                <Dialog.Title className="ts-type text-5xl sm:text-7xl">
+                  {open.big}
+                </Dialog.Title>
+                <Dialog.Description className="mt-3 text-lg font-semibold">
+                  {open.small}
+                </Dialog.Description>
+                <p className="mt-1">{open.place}</p>
               </div>
-            )}
-            {REAL_SCREEN.caption && (
-              <figcaption className="mt-3 text-sm">
-                {REAL_SCREEN.caption}
-              </figcaption>
-            )}
-          </figure>
-
-          <div>
-            <h2 className="ts-type text-6xl sm:text-7xl lg:text-8xl">
-              This one was real
-            </h2>
-            <p className="mt-6 text-lg max-w-md">
-              The screens you just walked past are mine. This one was in Times
-              Square, New York.
-            </p>
-            <div id="contact" className="mt-10 flex flex-wrap gap-3 scroll-mt-32">
-              <a
-                href="https://cal.com/adeen-atif-pcnb4e/15min"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-[#FFD400] text-black px-5 py-3 font-semibold hover:bg-white"
+              <Dialog.Close
+                aria-label="Close"
+                className="absolute right-0 top-0 w-12 h-12 grid place-items-center bg-white text-black hover:bg-black hover:text-white"
               >
-                Book 15 minutes
-              </a>
-              <a
-                href="mailto:adynatif@gmail.com"
-                className="border-2 border-white px-5 py-3 font-semibold hover:bg-white hover:text-black"
-              >
-                Email me
-              </a>
-              <a
-                href="https://www.linkedin.com/in/adeen-atif/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="border-2 border-white px-5 py-3 font-semibold hover:bg-white hover:text-black"
-              >
-                LinkedIn
-              </a>
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
+                <X className="w-6 h-6" strokeWidth={3} />
+              </Dialog.Close>
+            </Dialog.Content>
+          )}
+        </Dialog.Portal>
+      </Dialog.Root>
+    </main>
   );
 };
 
