@@ -1,59 +1,94 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Pause, Play } from 'lucide-react';
 import Window from '@/components/retro/Window';
+import Typewriter from '@/components/retro/Typewriter';
+import { useInView } from '@/hooks/use-in-view';
+import { prefersReducedMotion } from '@/lib/motion';
+
+const SLIDE_MS = 3500;
+
+const ROLES = [
+  'an AI Engineer',
+  'an Ed Tech Founder',
+  'a Badmintonist',
+  'a Cyclist'
+];
 
 const HeroSection = () => {
   const [currentWindow, setCurrentWindow] = useState(0);
-  const [currentRoleIndex, setCurrentRoleIndex] = useState(0);
-
-  const roles = ['AI Engineer', 'Ed Tech Founder', 'Badmintonist', 'Cyclist'];
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentRoleIndex((prev) => (prev + 1) % roles.length);
-    }, 2000);
-    return () => clearInterval(interval);
-  }, []);
+  // Stays underneath while the next portrait wipes in over it.
+  const [previousWindow, setPreviousWindow] = useState(0);
+  const [playing, setPlaying] = useState(() => !prefersReducedMotion());
+  const [held, setHeld] = useState(false);
+  const { ref: portraitRef, inView } = useInView<HTMLDivElement>();
 
   const windowStates = [
     {
       filename: 'Adeen.png',
-      image: '/lovable-uploads/56516795-45b4-42d5-bd70-cd85a5054fd6.png'
+      image: '/images/hero/Adeen.webp'
     },
     {
       filename: 'AIEngineer.png',
-      image: '/lovable-uploads/9cab72cb-c1cb-46c8-a2c8-922335e42fdd.png'
+      image: '/images/hero/AIEngineer.webp'
     },
     {
       filename: 'StartupFounder.png',
-      image: '/lovable-uploads/185e2400-c697-410a-99ad-5e76b5c71965.png'
+      image: '/images/hero/StartupFounder.webp'
     },
     {
       filename: 'GoogleDSCLead.png',
-      image: '/lovable-uploads/a647577a-89cd-4b0b-b540-deb8be57fefb.png'
+      image: '/images/hero/GoogleDSCLead.webp'
     },
     {
       filename: 'BadmintonCaptain.png',
-      image: '/lovable-uploads/fe57845d-d390-4dff-b90f-63e7caeeb6d8.png'
+      image: '/images/hero/BadmintonCaptain.webp'
     },
     {
       filename: 'MarathonRunner.png',
-      image: '/lovable-uploads/14dcadd0-e1ec-4ae0-98ea-3a0eb600efcb.png'
+      image: '/images/hero/MarathonRunner.webp'
     },
     {
       filename: 'CatLover.png',
-      image: '/lovable-uploads/b32baa7e-3c31-4134-8765-90101b850a75.png'
+      image: '/images/hero/CatLover.webp'
     },
     {
       filename: 'Cyclist.png',
-      image: '/lovable-uploads/Cyclist.png'
+      image: '/images/hero/Cyclist.webp'
     }
   ];
 
   const current = windowStates[currentWindow];
 
-  const cycle = () =>
-    setCurrentWindow((prev) => (prev + 1) % windowStates.length);
+  const nextWindow = (currentWindow + 1) % windowStates.length;
+  const nextImage = windowStates[nextWindow].image;
+
+  const show = (index: number) => {
+    if (index === currentWindow) return;
+    setPreviousWindow(currentWindow);
+    setCurrentWindow(index);
+  };
+
+  // Advances only once the next portrait has loaded, and waits while the
+  // window is hovered, focused or off screen.
+  useEffect(() => {
+    if (!playing || held || !inView) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const advance = () => {
+      timer = setTimeout(() => {
+        setPreviousWindow(currentWindow);
+        setCurrentWindow(nextWindow);
+      }, SLIDE_MS);
+    };
+    const img = new Image();
+    img.onload = advance;
+    img.onerror = advance;
+    img.src = nextImage;
+    return () => {
+      img.onload = null;
+      img.onerror = null;
+      clearTimeout(timer);
+    };
+  }, [playing, held, inView, currentWindow, nextWindow, nextImage]);
 
   const scrollToNextSection = () =>
     document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
@@ -77,13 +112,17 @@ const HeroSection = () => {
             </h1>
 
             <p className="mt-6 text-base sm:text-lg max-w-md">
-              I&apos;m an{' '}
-              <span
-                key={currentRoleIndex}
-                className="font-bold underline decoration-2 underline-offset-4"
-              >
-                {roles[currentRoleIndex]}
-              </span>{' '}
+              <span className="sr-only">
+                I&apos;m {ROLES.slice(0, -1).join(', ')} and{' '}
+                {ROLES[ROLES.length - 1]}{' '}
+              </span>
+              {/* On its own line so typing never reflows the copy below */}
+              <span aria-hidden="true" className="block whitespace-nowrap">
+                I&apos;m{' '}
+                <span className="font-bold underline decoration-2 underline-offset-4">
+                  <Typewriter phrases={ROLES} />
+                </span>
+              </span>
               building AI systems that hold up outside the demo.
             </p>
 
@@ -107,18 +146,35 @@ const HeroSection = () => {
           </div>
 
           {/* Portrait window: click cycles the facets, the title bar names it */}
-          <div className="justify-self-center lg:justify-self-end w-full max-w-md">
+          <div
+            ref={portraitRef}
+            onMouseEnter={() => setHeld(true)}
+            onMouseLeave={() => setHeld(false)}
+            onFocus={(e) => {
+              if (e.target.matches(':focus-visible')) setHeld(true);
+            }}
+            onBlur={() => setHeld(false)}
+            className="justify-self-center lg:justify-self-end w-full max-w-md"
+          >
             <Window filename={current.filename} padded={false} shadow="lg">
               <button
                 type="button"
-                onClick={cycle}
+                onClick={() => show(nextWindow)}
                 aria-label={`${current.filename}. Click to show the next one.`}
-                className="block w-full"
+                className="relative block w-full"
               >
                 <img
+                  src={windowStates[previousWindow].image}
+                  alt=""
+                  className="mono-img absolute inset-0 w-full h-full object-cover"
+                />
+                <img
+                  key={current.image}
                   src={current.image}
                   alt={current.filename}
-                  className="mono-img w-full h-64 sm:h-80 object-cover"
+                  className={`mono-img relative w-full h-64 sm:h-80 object-cover ${
+                    currentWindow === previousWindow ? '' : 'wipe-in'
+                  }`}
                 />
               </button>
 
@@ -133,7 +189,7 @@ const HeroSection = () => {
                       key={w.filename}
                       type="button"
                       aria-label={w.filename}
-                      onClick={() => setCurrentWindow(i)}
+                      onClick={() => show(i)}
                       className={`w-4 h-2 border-2 border-black ${
                         i === currentWindow ? 'bg-black' : 'bg-white'
                       }`}
@@ -141,7 +197,18 @@ const HeroSection = () => {
                   ))}
                 </span>
 
-                <span className="w-6 shrink-0" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => setPlaying((v) => !v)}
+                  aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}
+                  className="w-6 h-6 shrink-0 grid place-items-center border-2 border-black bg-white hover:bg-black hover:text-white"
+                >
+                  {playing ? (
+                    <Pause className="w-3 h-3" fill="currentColor" />
+                  ) : (
+                    <Play className="w-3 h-3" fill="currentColor" />
+                  )}
+                </button>
               </div>
             </Window>
           </div>

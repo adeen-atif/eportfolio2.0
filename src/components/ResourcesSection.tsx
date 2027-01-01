@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import SectionHeading from '@/components/retro/SectionHeading';
 import Window from '@/components/retro/Window';
+import Reveal from '@/components/retro/Reveal';
 
 const ResourcesSection = () => {
   const navigate = useNavigate();
@@ -29,37 +30,38 @@ const ResourcesSection = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {resources.map((resource) => (
-            <Window
-              key={resource.title}
-              as="article"
-              filename={resource.filename}
-              shadow="md"
-              interactive
-            >
-              <h3 className="display text-2xl">{resource.title}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-neutral-700">
-                {resource.description}
-              </p>
-
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {resource.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="chrome border-2 border-black px-2 py-0.5"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => navigate(resource.link)}
-                className="btn-retro mt-5 text-sm"
+            <Reveal key={resource.title}>
+              <Window
+                as="article"
+                filename={resource.filename}
+                shadow="md"
+                interactive
               >
-                View resource
-              </button>
-            </Window>
+                <h3 className="display text-2xl">{resource.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-neutral-700">
+                  {resource.description}
+                </p>
+
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {resource.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="chrome border-2 border-black px-2 py-0.5"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigate(resource.link)}
+                  className="btn-retro mt-5 text-sm"
+                >
+                  View resource
+                </button>
+              </Window>
+            </Reveal>
           ))}
         </div>
       </div>

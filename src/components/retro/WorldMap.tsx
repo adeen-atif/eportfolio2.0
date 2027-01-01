@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Window from '@/components/retro/Window';
+import CountUp from '@/components/retro/CountUp';
 import {
   MAP_WIDTH,
   MAP_HEIGHT,
@@ -162,6 +163,27 @@ const WorldMap = () => {
                 />
               );
             })}
+
+            {/* At rest, each country pings in turn to invite a hover */}
+            {hover === null &&
+              ORDER.map((code, i) => {
+                const geo = byCode[code];
+                if (!geo) return null;
+                return (
+                  <circle
+                    key={`ping-${code}`}
+                    cx={geo.c[0]}
+                    cy={geo.c[1]}
+                    r="20"
+                    fill="none"
+                    stroke="#000"
+                    strokeWidth="3"
+                    pointerEvents="none"
+                    className="ping"
+                    style={{ animationDelay: `${i}s` }}
+                  />
+                );
+              })}
 
             {/* At this scale the UK is a handful of pixels, so a generous
                 invisible disc does the hit-testing and a ring carries the
@@ -326,7 +348,9 @@ const WorldMap = () => {
                   on ? 'bg-black text-white' : 'bg-white'
                 } ${geographic ? 'cursor-pointer' : ''}`}
               >
-                <div className="display text-2xl sm:text-3xl">{s.number}</div>
+                <div className="display text-2xl sm:text-3xl">
+                  <CountUp value={s.number} />
+                </div>
                 <div className="mt-1 chrome">{s.label}</div>
               </div>
             );
