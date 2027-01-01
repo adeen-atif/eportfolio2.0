@@ -1,0 +1,442 @@
+/* Times Square seen flat and front on, all of it in one viewport.
+   Everything is scoped under .ts so none of it reaches the retro site. */
+
+.ts {
+  --frame: #1b2036;
+  --street: 64px;
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 640px;
+  overflow: hidden;
+  background: #0b0e22;
+  color: #fff;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto var(--street);
+}
+
+.ts ::selection {
+  background: #ffd400;
+  color: #000;
+}
+
+.ts-type {
+  font-family: 'Anton', 'Arial Narrow', Impact, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.ts-skyline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ts-block {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 0 20px;
+}
+
+/* A building: its screens cover it, its roof line steps */
+.ts-wing,
+.ts-tower {
+  min-height: 0;
+  background: #141830;
+  padding: 8px;
+  display: grid;
+  gap: 8px;
+}
+
+.ts-wing {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+
+.ts-left {
+  margin-top: 5vh;
+}
+
+.ts-right {
+  margin-top: 8vh;
+}
+
+.ts-tower {
+  margin-top: 16px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.ts-wide {
+  grid-column: span 2;
+}
+
+.ts-name {
+  container-type: inline-size;
+  background: #ffd400;
+  color: #000;
+  text-align: center;
+  padding: 10px 8px 12px;
+}
+
+.ts-name h1 {
+  font-size: 23cqw;
+}
+
+.ts-name p {
+  margin-top: 6px;
+  font-weight: 600;
+  font-size: clamp(0.75rem, 3.6cqw, 1rem);
+}
+
+.ts-real {
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+
+.ts-real img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
+}
+
+.ts-real span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 5px 9px;
+  background: #ffd400;
+  color: #000;
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.ts-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ts-links a {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 4px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  background: #0b0e22;
+}
+
+.ts-links a:first-child {
+  background: #ffd400;
+  color: #000;
+}
+
+.ts-links a:hover {
+  background: #fff;
+  color: #000;
+}
+
+/* One billboard */
+.ts-screen {
+  container-type: size;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--c);
+  color: var(--ink);
+}
+
+.ts-screen > img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  filter: saturate(1.2);
+}
+
+.ts-screen:hover,
+.ts-real:hover,
+.ts-real:focus-visible,
+.ts-screen:focus-visible,
+.ts-links a:focus-visible,
+.ts button:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 0;
+  z-index: 2;
+}
+
+.ts-copy {
+  display: block;
+  padding: 6px 9px 7px;
+}
+
+.ts-copy > span {
+  display: block;
+}
+
+.ts-copy .ts-type {
+  font-size: min(12.5cqw, 21cqh);
+}
+
+.ts-copy .ts-small {
+  margin-top: 3px;
+  font-weight: 600;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.ts-only-type .ts-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ts-only-type .ts-type {
+  font-size: min(17cqw, 23cqh);
+}
+
+.ts-only-type.ts-wide .ts-type {
+  font-size: min(14.5cqw, 34cqh);
+}
+
+/* The screen changing over, one at a time */
+.ts-refresh::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: ts-refresh 0.5s steps(8, end) forwards;
+}
+
+@keyframes ts-refresh {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+/* The zipper */
+.ts-ticker {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  color: #ffb000;
+  font-family: 'Doto', 'IBM Plex Mono', monospace;
+  font-weight: 900;
+  font-size: 1.35rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ts-ticker > div {
+  display: inline-flex;
+  animation: ts-zip 36s linear infinite;
+}
+
+.ts-ticker span {
+  padding: 0.55rem 1.6rem;
+}
+
+@keyframes ts-zip {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Street level */
+.ts-street {
+  position: relative;
+  overflow: hidden;
+  background: #262a3d;
+  border-top: 8px solid #4a4f68;
+}
+
+.ts-car {
+  position: absolute;
+  left: 0;
+  bottom: 8px;
+  height: 36px;
+  animation: ts-drive 17s linear infinite;
+}
+
+.ts-car:nth-child(2) {
+  animation-duration: 23s;
+  animation-delay: -9s;
+}
+
+.ts-car:nth-child(3) {
+  animation-duration: 17s;
+  animation-delay: -11s;
+}
+
+@keyframes ts-drive {
+  from {
+    transform: translateX(-120px);
+  }
+  to {
+    transform: translateX(calc(100vw + 20px));
+  }
+}
+
+.ts-paused .ts-car,
+.ts-paused .ts-ticker > div {
+  animation-play-state: paused;
+}
+
+/* Close up of one screen */
+.ts-dialog {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 720px);
+  max-height: 90vh;
+  overflow: auto;
+  background: var(--c);
+  color: var(--ink);
+  border: 8px solid #fff;
+}
+
+.ts-dialog img {
+  width: 100%;
+  max-height: 56vh;
+  object-fit: cover;
+}
+
+@media (max-width: 900px) {
+  .ts {
+    --street: 40px;
+  }
+
+  .ts-block {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1.75fr) repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 8px 6px;
+  }
+
+  /* The wings dissolve into one wall of screens under the tower */
+  .ts-wing {
+    display: contents;
+  }
+
+  .ts-wide {
+    grid-column: auto;
+  }
+
+  .ts-tower {
+    order: -1;
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 6px;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  /* Small slot: go in on the billboard itself */
+  .ts-real img {
+    transform: scale(1.3);
+    transform-origin: 48% 22%;
+  }
+
+  .ts-real span {
+    padding: 3px 6px;
+    font-size: 0.7rem;
+  }
+
+  .ts-links {
+    grid-column: 1 / -1;
+  }
+
+  .ts-links a {
+    font-size: 0.75rem;
+  }
+
+  .ts-name {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .ts-name h1 {
+    font-size: min(21cqw, 9svh);
+  }
+
+  .ts-name p {
+    font-size: clamp(0.7rem, 5.4cqw, 1rem);
+  }
+
+  .ts-copy {
+    padding: 5px 6px 6px;
+  }
+
+  .ts-screen .ts-copy .ts-type,
+  .ts-only-type.ts-wide .ts-type {
+    font-size: min(13.2cqw, 24cqh);
+  }
+
+  .ts-screen.ts-only-type .ts-copy .ts-type {
+    font-size: min(20cqw, 24cqh);
+  }
+
+  /* Detail is a tap away */
+  .ts-copy .ts-small {
+    display: none;
+  }
+
+  .ts-ticker {
+    font-size: 1.05rem;
+  }
+
+  .ts-car {
+    height: 24px;
+    bottom: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-ticker > div,
+  .ts-refresh::after {
+    animation: none;
+  }
+
+  .ts-refresh::after {
+    content: none;
+  }
+
+  .ts-car {
+    animation: none;
+    left: 12%;
+  }
+
+  .ts-car:nth-child(2) {
+    left: 48%;
+  }
+
+  .ts-car:nth-child(3) {
+    left: 80%;
+  }
+}

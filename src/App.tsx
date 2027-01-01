@@ -10,6 +10,7 @@ import NFC from "./pages/NFC";
 import RealtimeAI from "./pages/RealtimeAI";
 import SpeakingPortfolio from "./pages/SpeakingPortfolio";
 import DesignPortfolio from "./pages/DesignPortfolio";
+import TimesSquare from "./pages/TimesSquare";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -29,6 +30,8 @@ const App = () => (
           <Route path="/speakingportfolio" element={<SpeakingPortfolio />} />
           {/* Shared by link, deliberately absent from the site nav */}
           <Route path="/design" element={<DesignPortfolio />} />
+          {/* Alternate version of the home page, not linked from the nav yet */}
+          <Route path="/times-square" element={<TimesSquare />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

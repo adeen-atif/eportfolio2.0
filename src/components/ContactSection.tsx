@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Github, Linkedin, Instagram, Mail, MapPin, Calendar } from 'lucide-react';
 import SectionHeading from '@/components/retro/SectionHeading';
 import Window from '@/components/retro/Window';
+import Reveal from '@/components/retro/Reveal';
 
 const ContactSection = () => {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -52,89 +53,93 @@ const ContactSection = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-8">
           {/* Form */}
-          <Window filename="new-message.txt" shadow="md">
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <input
-                name="name"
-                value={formData.name}
-                onChange={handleInputChange}
-                placeholder="Your name"
-                className={field}
-                required
-              />
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                placeholder="Your email"
-                className={field}
-                required
-              />
-              <textarea
-                name="message"
-                value={formData.message}
-                onChange={handleInputChange}
-                placeholder="Your message"
-                className={`${field} min-h-32 resize-y`}
-                required
-              />
-              <button type="submit" className="btn-retro w-full justify-center">
-                Send message
-              </button>
-            </form>
-          </Window>
+          <Reveal>
+            <Window filename="new-message.txt" shadow="md" className="h-full">
+              <form onSubmit={handleSubmit} className="space-y-3">
+                <input
+                  name="name"
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  placeholder="Your name"
+                  className={field}
+                  required
+                />
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  placeholder="Your email"
+                  className={field}
+                  required
+                />
+                <textarea
+                  name="message"
+                  value={formData.message}
+                  onChange={handleInputChange}
+                  placeholder="Your message"
+                  className={`${field} min-h-32 resize-y`}
+                  required
+                />
+                <button type="submit" className="btn-retro w-full justify-center">
+                  Send message
+                </button>
+              </form>
+            </Window>
+          </Reveal>
           {/* Details */}
-          <Window filename="contact-card.vcf" shadow="md">
-            <div className="space-y-6">
-              <div className="flex items-start gap-3">
-                <MapPin className="w-5 h-5 mt-0.5 shrink-0" strokeWidth={2.5} />
-                <div>
-                  <h3 className="chrome">LOCATION</h3>
-                  <p className="mt-1 font-semibold text-sm">Karachi, Pakistan</p>
-                  <p className="font-semibold text-sm">Riyadh, Saudi Arabia</p>
+          <Reveal delay={150}>
+            <Window filename="contact-card.vcf" shadow="md" className="h-full">
+              <div className="space-y-6">
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-5 h-5 mt-0.5 shrink-0" strokeWidth={2.5} />
+                  <div>
+                    <h3 className="chrome">LOCATION</h3>
+                    <p className="mt-1 font-semibold text-sm">Karachi, Pakistan</p>
+                    <p className="font-semibold text-sm">Riyadh, Saudi Arabia</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Mail className="w-5 h-5 mt-0.5 shrink-0" strokeWidth={2.5} />
+                  <div className="min-w-0">
+                    <h3 className="chrome">EMAIL</h3>
+                    <a
+                      href="mailto:adynatif@gmail.com"
+                      className="mt-1 block font-semibold text-sm link-ul break-all"
+                    >
+                      adynatif@gmail.com
+                    </a>
+                  </div>
+                </div>
+
+                <a
+                  href="https://cal.com/adeen-atif-pcnb4e/15min"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-retro text-sm"
+                >
+                  <Calendar className="w-4 h-4" strokeWidth={2.5} />
+                  Online coffee chat? Book a slot
+                </a>
+
+                <div className="flex flex-wrap gap-3 pt-2">
+                  {socials.map((social) => (
+                    <a
+                      key={social.label}
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={social.label}
+                      className="w-11 h-11 border-2 border-black bg-white hard grid place-items-center hover:bg-black hover:text-white transition-colors"
+                    >
+                      <social.icon className="w-5 h-5" strokeWidth={2.25} />
+                    </a>
+                  ))}
                 </div>
               </div>
-
-              <div className="flex items-start gap-3">
-                <Mail className="w-5 h-5 mt-0.5 shrink-0" strokeWidth={2.5} />
-                <div className="min-w-0">
-                  <h3 className="chrome">EMAIL</h3>
-                  <a
-                    href="mailto:adynatif@gmail.com"
-                    className="mt-1 block font-semibold text-sm link-ul break-all"
-                  >
-                    adynatif@gmail.com
-                  </a>
-                </div>
-              </div>
-
-              <a
-                href="https://cal.com/adeen-atif-pcnb4e/15min"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-retro text-sm"
-              >
-                <Calendar className="w-4 h-4" strokeWidth={2.5} />
-                Online coffee chat? Book a slot
-              </a>
-
-              <div className="flex flex-wrap gap-3 pt-2">
-                {socials.map((social) => (
-                  <a
-                    key={social.label}
-                    href={social.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={social.label}
-                    className="w-11 h-11 border-2 border-black bg-white hard grid place-items-center hover:bg-black hover:text-white transition-colors"
-                  >
-                    <social.icon className="w-5 h-5" strokeWidth={2.25} />
-                  </a>
-                ))}
-              </div>
-            </div>
-          </Window>
+            </Window>
+          </Reveal>
 
         </div>
       </div>
