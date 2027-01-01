@@ -97,12 +97,8 @@
 .ts-real {
   min-height: 0;
   position: relative;
-  background: #fff;
-  color: #000;
-  display: grid;
-  place-items: center;
-  text-align: center;
   overflow: hidden;
+  background: #000;
 }
 
 .ts-real img {
@@ -111,6 +107,19 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 42%;
+}
+
+.ts-real span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 5px 9px;
+  background: #ffd400;
+  color: #000;
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.25;
 }
 
 .ts-links {
@@ -164,6 +173,8 @@
 }
 
 .ts-screen:hover,
+.ts-real:hover,
+.ts-real:focus-visible,
 .ts-screen:focus-visible,
 .ts-links a:focus-visible,
 .ts button:focus-visible {
@@ -343,6 +354,17 @@
     gap: 6px;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  /* Small slot: go in on the billboard itself */
+  .ts-real img {
+    transform: scale(1.3);
+    transform-origin: 48% 22%;
+  }
+
+  .ts-real span {
+    padding: 3px 6px;
+    font-size: 0.7rem;
   }
 
   .ts-links {

@@ -165,15 +165,14 @@ const TimesSquare = () => {
             <p>AI engineer and product lead, as seen in Times Square</p>
           </div>
 
-          <div className="ts-real">
-            {REAL_SCREEN.photo ? (
-              <img src={REAL_SCREEN.photo} alt={REAL_SCREEN.alt} />
-            ) : (
-              <p className="p-3 text-sm font-semibold">
-                Times Square photo goes here
-              </p>
-            )}
-          </div>
+          <button
+            type="button"
+            className="ts-real"
+            onClick={() => setOpen(REAL_SCREEN)}
+          >
+            <img src={REAL_SCREEN.closeUp} alt={REAL_SCREEN.alt} />
+            <span>Featured by Topmate Next-Up</span>
+          </button>
 
           <nav className="ts-links" aria-label="Contact">
             <a

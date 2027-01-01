@@ -140,14 +140,18 @@ export const SCREENS: Screen[] = [
   }
 ];
 
-/**
- * The actual Times Square appearance. Add the photo under public/images/
- * times-square and name it here, with whose campaign it was and when.
- */
-export const REAL_SCREEN: { photo?: string; alt: string; caption?: string } = {
-  photo: undefined,
-  alt: 'Adeen Atif on a screen in Times Square, New York',
-  caption: undefined
+/** The actual Times Square appearance, shown on the centre tower. */
+export const REAL_SCREEN: Screen & { closeUp: string } = {
+  id: 'real',
+  big: 'The real one',
+  small:
+    'Featured by Topmate Next-Up: "Welcoming bold new voices ready to share what they know with the world."',
+  place: 'Times Square, New York',
+  color: '#FFD400',
+  ink: '#000',
+  image: img('real'),
+  closeUp: img('real-close'),
+  alt: 'A Times Square billboard showing Adeen Atif, her portrait and the words Topmate Next-Up, above a crowd'
 };
 
 export const TICKER = [
